@@ -146,6 +146,11 @@ export interface FarveStore {
     note: string | null,
     user: CurrentUser,
   ): Promise<{ id: string }>
+  /**
+   * Fjern et farvematch (soft-delete). Kun forslag/under test — DB afviser
+   * verificerede og afviste. Logges automatisk i relationshistorikken.
+   */
+  fjernRelation(id: string, user: CurrentUser): Promise<void>
 
   // ── V1.3: palette-browsing + printopskrifter + CMYK-søgning ────────────
   /** Source-biblioteker/serier til browsing. [] uden Supabase. */

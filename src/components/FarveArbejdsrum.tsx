@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, Layers, Pencil, Plus, Printer, Save } from 'lucide-react'
+import { Check, Layers, Pencil, Plus, Printer, Save, Trash2 } from 'lucide-react'
 import { getStore } from '../data'
 import { useAuth } from '../context/AuthContext'
 import type { CreatePrintopskriftInput, FarveValg, Printopskrift, PrintopskriftView, RelationView, VerificationHistory } from '../lib/types'
@@ -14,6 +14,7 @@ import { OpskriftForm } from './OpskriftForm'
 import { OpskriftIndhold } from './OpskriftIndhold'
 import { Drawer } from './Drawer'
 import { farveHref } from '../lib/nav'
+import { kanFjernes } from '../lib/status'
 import { EmptyState, SectionTitle, Spinner } from './common'
 
 /**
@@ -53,6 +54,26 @@ export function FarveArbejdsrum({ farve, canEdit, canMatch }: { farve: FarveValg
     setSp({}, { replace: true })
   }, [setSp])
 
+  // Fjern farvematch (kun forslag/under test; DB håndhæver det også).
+  const { user } = useAuth()
+  const [fjernId, setFjernId] = useState<string | null>(null)
+  const [fjerner, setFjerner] = useState(false)
+  const [fjernFejl, setFjernFejl] = useState<string | null>(null)
+  async function fjern(id: string) {
+    if (!user) return
+    setFjerner(true)
+    setFjernFejl(null)
+    try {
+      await store.fjernRelation(id, user)
+      setFjernId(null)
+      setRefreshKey((k) => k + 1)
+    } catch (e) {
+      setFjernFejl(e instanceof Error ? e.message : 'Kunne ikke fjerne farvematchet.')
+    } finally {
+      setFjerner(false)
+    }
+  }
+
   return (
     <>
       {/* Farvematches */}
@@ -75,20 +96,61 @@ export function FarveArbejdsrum({ farve, canEdit, canMatch }: { farve: FarveValg
             {kanMatche ? 'Match denne farve med en folie eller en anden farve for at begynde.' : 'En redaktør kan oprette et farvematch.'}
           </EmptyState>
         ) : (
-          <div className="smu-card" style={{ overflow: 'hidden' }}>
-            {relations.map((r, i) => {
-              const href = farveHref(r.modpart)
-              return (
-                <FarveValgRow
-                  key={r.id}
-                  valg={r.modpart}
-                  border={i > 0}
-                  onClick={href ? () => navigate(href) : undefined}
-                  right={<StatusBadge status={r.status} />}
-                />
-              )
-            })}
-          </div>
+          <>
+            {fjernFejl && <div style={{ background: 'var(--color-red-soft)', color: 'var(--color-red-deep)', borderRadius: 8, padding: '10px 12px', fontSize: 13, fontWeight: 700, marginBottom: 10 }}>{fjernFejl}</div>}
+            <div className="smu-card" style={{ overflow: 'hidden' }}>
+              {relations.map((r, i) => {
+                const href = farveHref(r.modpart)
+                const bekraefter = fjernId === r.id
+                return (
+                  <FarveValgRow
+                    key={r.id}
+                    valg={r.modpart}
+                    border={i > 0}
+                    onClick={href && !bekraefter ? () => navigate(href) : undefined}
+                    right={
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }} onClick={(e) => e.stopPropagation()}>
+                        {bekraefter ? (
+                          <>
+                            <span style={{ fontSize: 13, fontWeight: 700 }}>Fjern farvematch?</span>
+                            <button
+                              onClick={() => fjern(r.id)}
+                              disabled={fjerner}
+                              className="smu-btn-secondary"
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, padding: '6px 10px', color: 'var(--color-red-deep)' }}
+                            >
+                              <Trash2 size={14} /> {fjerner ? 'Fjerner…' : 'Fjern'}
+                            </button>
+                            <button onClick={() => setFjernId(null)} disabled={fjerner} className="smu-btn-ghost">
+                              Annuller
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <StatusBadge status={r.status} />
+                            {canEdit && kanFjernes(r.status) && (
+                              <button
+                                onClick={() => {
+                                  setFjernFejl(null)
+                                  setFjernId(r.id)
+                                }}
+                                className="smu-btn-ghost"
+                                title="Fjern farvematch"
+                                aria-label={`Fjern farvematch med ${r.modpart.titel}`}
+                                style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--color-text-muted)', padding: 6 }}
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    }
+                  />
+                )
+              })}
+            </div>
+          </>
         )}
       </div>
 

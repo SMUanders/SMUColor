@@ -27,6 +27,7 @@ Afvigelser fra standarden er dokumenteret nederst.
 - `farve_verification_history` — append-only historik.
 - `farve_import_issues` — tvetydige legacy-rækker til manuel gennemgang.
 - **Referencelag (V1.4):** `farve_reference_biblioteker` (pantone · ral_classic) + `farve_reference_farver` (generisk referencefarve). Pantone = autoritativ backing via `pantone_color_id` → `farve_reference_colors` (materialiseres **lazy** via RPC `farve_reference_farve_for_pantone`); RAL Classic = 217 farver med inline kode/navn/hex (vejledende). `farve_noder.type` = `reference | source | lokal` (`reference_farve_id` for både Pantone og RAL). Reference-tabeller har kun `select`-RLS; skrivning via seed/RPC.
+- **Fjern farvematch (v1.5.4, TR-125):** `farve_relationer` soft-slettes (`slettet = true`) — kun fra `forslag`/`under_test`, aldrig verificerede eller afviste (DB-vagt `farve_relation_slet_vagt`). `farve_relation_log` logger `slettet`/`gendannet` automatisk. Gendannelse har ingen UI.
 
 ## Data-arkitektur
 - Storage bag interface (`src/data/store.ts`) med to adaptere:
