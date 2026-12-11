@@ -39,6 +39,15 @@ export const STATUS_META: Record<MatchStatus, StatusMeta> = {
 
 export const STATUS_ORDER: MatchStatus[] = ['verificeret', 'under_test', 'forslag', 'afvist']
 
+/**
+ * Kan et farvematch fjernes? Kun forslag og under test (beslutning 11. dec. 2026).
+ * Verificerede og afviste fjernes aldrig — de afvises i stedet. Håndhæves også i
+ * databasen (farve_relation_slet_vagt); dette er kun visningen.
+ */
+export function kanFjernes(s: MatchStatus): boolean {
+  return s === 'forslag' || s === 'under_test'
+}
+
 export function statusLabel(s: MatchStatus): string {
   return STATUS_META[s].label
 }

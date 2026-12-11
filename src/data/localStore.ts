@@ -30,6 +30,7 @@ import type {
   SourceFolie,
   VerificationHistory,
 } from '../lib/types'
+import { kanFjernes, statusLabel } from '../lib/status'
 
 interface LocalOpskrift extends Printopskrift {
   slettet: boolean
@@ -598,6 +599,15 @@ export class LocalStore implements FarveStore {
     this.data.relationer.push(rel)
     this.persist()
     return { id: rel.id }
+  }
+
+  async fjernRelation(id: string): Promise<void> {
+    await this.ready
+    const rel = this.data.relationer.find((r) => r.id === id && !r.slettet)
+    if (!rel) throw new Error('Farvematchet kunne ikke fjernes. Det er måske allerede fjernet.')
+    if (!kanFjernes(rel.status)) throw new Error(`Et ${statusLabel(rel.status).toLowerCase()} farvematch kan ikke fjernes — afvis det i stedet`)
+    rel.slettet = true
+    this.persist()
   }
 
   // ── V1.3 (lokal dev): Source kun i Supabase; printopskrifter i localStorage ──

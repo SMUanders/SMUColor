@@ -626,6 +626,23 @@ export class SupabaseStore implements FarveStore {
     return { id: (data as { id: string }).id }
   }
 
+  async fjernRelation(id: string, user: CurrentUser): Promise<void> {
+    const { data, error } = await this.sb
+      .from('farve_relationer')
+      .update({ slettet: true, updated_by: user.id, updated_by_navn: user.navn })
+      .eq('id', id)
+      .eq('slettet', false)
+      .in('status', ['forslag', 'under_test'])
+      .select('id')
+    if (error) {
+      const m = /STOP: (.*)/.exec(error.message)
+      throw new Error(m ? m[1] : error.message)
+    }
+    if (!data || data.length === 0) {
+      throw new Error('Farvematchet kunne ikke fjernes. Det er måske allerede fjernet, eller status er ændret.')
+    }
+  }
+
   // ── V1.3: palette-browsing + printopskrifter + CMYK ─────────────────────
 
   async listBiblioteker(): Promise<SourceBibliotek[]> {
