@@ -74,20 +74,28 @@ Color har **ingen egen migrationsvej** mod det delte projekt. Ændringer skrives
 
 Derefter:
 5. Sæt `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (Netlify UI / `.env.local`). Så skifter appen automatisk fra lokal dev til Supabase.
-6. Bekræft `profiler`-rolle og aktivér rolle-stram RLS (skabelon i `20260814120100_farve_rls.sql`).
+6. Rolle-stram RLS er aktiv — se *Adgang og roller* nedenfor.
+
+## Adgang og roller (verificeret på LIVE 14. dec. 2026)
+Følger standarden: adgang via `app_adgange` + `app_roller` med app-key `color` (roller `observatoer` < `bruger` <
+`redaktoer` < `admin`), håndhævet i databasen.
+- **Læsning:** alle `farve_`-tabeller kræver `har_app_adgang('color')`.
+- **Bruger+** (`har_app_rolle('color','bruger')`): opret/ret `farve_relationer` og `farve_printopskrift`, opret
+  `farve_noder` og ONYX-opslag (`farve_onyx_*`, kun med `created_by = auth.uid()`).
+- **Redaktør+:** materialer/materialefarver, produktionskontekst, legacy `farve_matches`, import-issues, test- og
+  verifikationshistorik samt rettelse af noder og ONYX-opslag. Verificér/afvis og ændring af en verificeret eller
+  afvist række håndhæves af DB-vagterne `farve_relation_verifikationsvagt`/`farve_opskrift_verifikationsvagt`.
+- Ingen `delete`-politikker; fjernelse er soft-delete (`slettet`). Historiktabeller skrives kun af triggere.
+- Frontend spejler reglerne (`src/lib/colorAccess.ts` → `AuthContext.erSkriver`/`erRedaktoer`, `RequireRedaktoer`)
+  — det er UX, ikke autorisation.
 
 ## Dokumenterede afvigelser fra standarden
-1. **Roller i frontend, ikke i RLS (endnu).** V1 håndhæver redaktør/medarbejder i
-   frontend (`AuthContext.erRedaktoer` + `RequireRedaktoer`). DB-RLS er minimum
-   `to authenticated`. Årsag: `profiler.rolle`-værdier i det delte projekt er ikke
-   bekræftet endnu. Rolle-stram RLS ligger som klar skabelon i RLS-migrationen —
-   aktivér når rollerne er verificeret.
-2. **Reference-tabel uden skrive-RLS.** `farve_reference_colors` har kun
+1. **Reference-tabel uden skrive-RLS.** `farve_reference_colors` har kun
    `select`-politik; skrivning sker via seed/service role. Beskytter ekstern
    reference mod overskrivning.
-3. **Vite 6 (ikke 8).** Standarden nævner Vite 8; brugt Vite 6 (seneste stabile
+2. **Vite 6 (ikke 8).** Standarden nævner Vite 8; brugt Vite 6 (seneste stabile
    testet her). React 19 + TS strict + Tailwind 4 følger standarden.
-4. **Ingen Netlify Functions endnu.** Ingen server-hemmeligheder nødvendige i V1.
+3. **Ingen Netlify Functions endnu.** Ingen server-hemmeligheder nødvendige i V1.
 
 ## Ikke i V1 (bevidst)
 ONYX-integration · måleinstrument-integration · komplet materialestyring · SMU OS-integration · farveberegningsmotor. Datamodellen er dog klar til måledata (measured_lab, delta_e, instrument, foto) og materialefelter.
