@@ -14,7 +14,7 @@ import { OpskriftForm } from './OpskriftForm'
 import { OpskriftIndhold } from './OpskriftIndhold'
 import { Drawer } from './Drawer'
 import { farveHref } from '../lib/nav'
-import { kanFjernes } from '../lib/status'
+import { gemTekster, kanFjernes } from '../lib/status'
 import { EmptyState, SectionTitle, Spinner } from './common'
 
 /**
@@ -54,7 +54,7 @@ export function FarveArbejdsrum({ farve, canEdit, canMatch }: { farve: FarveValg
     setSp({}, { replace: true })
   }, [setSp])
 
-  // Fjern farvematch (kun forslag/under test; DB håndhæver det også).
+  // Fjern farvematch (alt undtagen afviste; verificerede kun redaktør+ — DB håndhæver det også).
   const { user } = useAuth()
   const [fjernId, setFjernId] = useState<string | null>(null)
   const [fjerner, setFjerner] = useState(false)
@@ -128,7 +128,7 @@ export function FarveArbejdsrum({ farve, canEdit, canMatch }: { farve: FarveValg
                         ) : (
                           <>
                             <StatusBadge status={r.status} />
-                            {canEdit && kanFjernes(r.status) && (
+                            {canEdit && kanFjernes(r.status, Boolean(user?.erRedaktoer)) && (
                               <button
                                 onClick={() => {
                                   setFjernFejl(null)
@@ -224,6 +224,7 @@ function MatchDrawer({ fra, onDone }: { fra: FarveValg; onDone: () => void }) {
   const [error, setError] = useState<string | null>(null)
 
   const klar = Boolean(til && !(til.kind === fra.kind && til.refId === fra.refId))
+  const tekst = gemTekster(Boolean(user?.erRedaktoer), 'farvematch')
 
   async function gem() {
     if (!til || !user) return
@@ -257,10 +258,10 @@ function MatchDrawer({ fra, onDone }: { fra: FarveValg; onDone: () => void }) {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 20 }}>
         <button className="smu-btn-primary" onClick={gem} disabled={!klar || saving} style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-          <Save size={16} /> {saving ? 'Gemmer…' : 'Gem som forslag'}
+          <Save size={16} /> {saving ? 'Gemmer…' : tekst.knap}
         </button>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 700, color: 'var(--color-text-muted)' }}>
-          <Check size={14} /> Gemmes som forslag — ikke verificeret
+          <Check size={14} /> {tekst.note}
         </span>
       </div>
     </div>
@@ -271,6 +272,7 @@ function MatchDrawer({ fra, onDone }: { fra: FarveValg; onDone: () => void }) {
 function OpretOpskriftDrawer({ farve, onDone }: { farve: FarveValg; onDone: () => void }) {
   const store = getStore()
   const { user } = useAuth()
+  const tekst = gemTekster(Boolean(user?.erRedaktoer), 'printopskrift')
   async function gem(input: CreatePrintopskriftInput) {
     if (!user) return
     await store.createPrintopskrift({ kind: farve.kind, refId: farve.refId }, input, user)
@@ -279,9 +281,9 @@ function OpretOpskriftDrawer({ farve, onDone }: { farve: FarveValg; onDone: () =
   return (
     <OpskriftForm
       maalfarve={farve}
-      submitLabel="Gem som forslag"
+      submitLabel={tekst.knap}
       savingLabel="Gemmer…"
-      statusNote="Gemmes som forslag — ikke verificeret"
+      statusNote={tekst.note}
       onSubmit={gem}
     />
   )
