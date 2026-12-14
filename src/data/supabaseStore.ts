@@ -34,6 +34,7 @@ import type {
 import { folieToValg, parseFolieQuery } from '../lib/folie'
 import { farveHref } from '../lib/nav'
 import { formatCmyk } from '../lib/cmyk'
+import { oprettelsesStatus } from '../lib/status'
 
 // DB-knude: type = 'reference' | 'source' | 'lokal'. Referencefarver (Pantone
 // OG RAL) hænger på reference_farve_id → farve_reference_farver. Pantone-rækken
@@ -393,7 +394,7 @@ export class SupabaseStore implements FarveStore {
   }
 
   async pendingProposals(limit: number): Promise<MatchEnriched[]> {
-    const { data } = await this.sb.from(T.matches).select('*').eq('slettet', false).in('status', ['forslag', 'under_test']).order('updated_at', { ascending: false }).limit(limit)
+    const { data } = await this.sb.from(T.matches).select('*').eq('slettet', false).in('status', ['forslag', 'under_test', 'verificeret']).order('updated_at', { ascending: false }).limit(limit)
     return this.enrich((data as Match[]) ?? [])
   }
 
@@ -614,7 +615,7 @@ export class SupabaseStore implements FarveStore {
     if (fra === til) throw new Error('Vælg to forskellige farver.')
     const { data, error } = await this.sb
       .from('farve_relationer')
-      .insert({ fra_node_id: fra, til_node_id: til, status: 'forslag', note: note ?? null, created_by: user.id, created_by_navn: user.navn, updated_by: user.id })
+      .insert({ fra_node_id: fra, til_node_id: til, ...oprettelsesStatus(user.erRedaktoer), note: note ?? null, created_by: user.id, created_by_navn: user.navn, updated_by: user.id })
       .select('id')
       .single()
     if (error) {
@@ -791,7 +792,7 @@ export class SupabaseStore implements FarveStore {
       cmyk_k: input.cmyk?.k ?? null,
       outputopskrift: input.outputopskrift ?? null,
       note: input.note ?? null,
-      status: 'forslag' as MatchStatus,
+      ...oprettelsesStatus(user.erRedaktoer),
       created_by: user.id,
       created_by_navn: user.navn,
       updated_by: user.id,

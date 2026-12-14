@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import type { CreatePrintopskriftInput, FarveValg } from '../lib/types'
 import { OpskriftForm } from '../components/OpskriftForm'
 import { farveHref } from '../lib/nav'
+import { gemTekster } from '../lib/status'
 import { ErrorState } from '../components/common'
 
 export default function OpskriftNy() {
@@ -13,6 +14,7 @@ export default function OpskriftNy() {
   const navigate = useNavigate()
   const farve = (useLocation().state ?? {}) as { farve?: FarveValg }
   const maalfarve = farve.farve
+  const tekst = gemTekster(Boolean(user?.erRedaktoer), 'printopskrift')
 
   if (!maalfarve) {
     return (
@@ -43,9 +45,9 @@ export default function OpskriftNy() {
 
       <OpskriftForm
         maalfarve={maalfarve}
-        submitLabel="Gem som forslag"
+        submitLabel={tekst.knap}
         savingLabel="Gemmer…"
-        statusNote="Gemmes som forslag — ikke verificeret"
+        statusNote={tekst.note}
         onSubmit={gem}
       />
     </div>

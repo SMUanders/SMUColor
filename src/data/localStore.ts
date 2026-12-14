@@ -30,7 +30,7 @@ import type {
   SourceFolie,
   VerificationHistory,
 } from '../lib/types'
-import { kanFjernes, statusLabel } from '../lib/status'
+import { kanFjernes, oprettelsesStatus, statusLabel } from '../lib/status'
 
 interface LocalOpskrift extends Printopskrift {
   slettet: boolean
@@ -585,6 +585,7 @@ export class LocalStore implements FarveStore {
     a: { kind: NodeType; refId: string },
     b: { kind: NodeType; refId: string },
     note: string | null,
+    user?: CurrentUser,
   ): Promise<{ id: string }> {
     await this.ready
     if (a.kind === b.kind && a.refId === b.refId) throw new Error('Vælg to forskellige farver.')
@@ -595,17 +596,17 @@ export class LocalStore implements FarveStore {
       (r) => !r.slettet && ((r.fra_node_id === fra && r.til_node_id === til) || (r.fra_node_id === til && r.til_node_id === fra)),
     )
     if (dup) throw new Error('Der findes allerede en relation mellem de to farver.')
-    const rel: LocalRelation = { id: uid(), fra_node_id: fra, til_node_id: til, status: 'forslag', note: note ?? null, created_at: now(), slettet: false }
+    const rel: LocalRelation = { id: uid(), fra_node_id: fra, til_node_id: til, status: oprettelsesStatus(user?.erRedaktoer ?? false).status, note: note ?? null, created_at: now(), slettet: false }
     this.data.relationer.push(rel)
     this.persist()
     return { id: rel.id }
   }
 
-  async fjernRelation(id: string): Promise<void> {
+  async fjernRelation(id: string, user?: CurrentUser): Promise<void> {
     await this.ready
     const rel = this.data.relationer.find((r) => r.id === id && !r.slettet)
     if (!rel) throw new Error('Farvematchet kunne ikke fjernes. Det er måske allerede fjernet.')
-    if (!kanFjernes(rel.status)) throw new Error(`Et ${statusLabel(rel.status).toLowerCase()} farvematch kan ikke fjernes — afvis det i stedet`)
+    if (!kanFjernes(rel.status, user?.erRedaktoer ?? false)) throw new Error(`Et ${statusLabel(rel.status).toLowerCase()} farvematch kan ikke fjernes`)
     rel.slettet = true
     this.persist()
   }
@@ -733,7 +734,7 @@ export class LocalStore implements FarveStore {
     const r: OnyxPrintmode = { id: uid(), media_id: parentId, navn: n, aktiv: true }; this.onyx.printmode.push(r); return { id: r.id, navn: r.navn }
   }
 
-  async createPrintopskrift(color: { kind: NodeType; refId: string }, input: CreatePrintopskriftInput): Promise<{ id: string }> {
+  async createPrintopskrift(color: { kind: NodeType; refId: string }, input: CreatePrintopskriftInput, user?: CurrentUser): Promise<{ id: string }> {
     await this.ready
     const nodeId = this.localFindOrCreateNode(color.kind, color.refId)
     const o: LocalOpskrift = {
@@ -759,10 +760,9 @@ export class LocalStore implements FarveStore {
       cmyk_k: input.cmyk?.k ?? null,
       outputopskrift: input.outputopskrift ?? null,
       note: input.note ?? null,
-      status: 'forslag',
-      verified_by_navn: null,
-      verified_at: null,
-      verification_method: null,
+      ...oprettelsesStatus(user?.erRedaktoer ?? false),
+      verified_by_navn: user?.erRedaktoer ? user.navn : null,
+      verified_at: user?.erRedaktoer ? now() : null,
       verification_comment: null,
       created_at: now(),
       slettet: false,

@@ -16,7 +16,7 @@ Afvigelser fra standarden er dokumenteret nederst.
 - **PANTONE C (Solid Coated)** = spotfarve-**standarden/sandheds-ankeret** (målt Lab). Kundens mål.
 - **PANTONE CP (Color Bridge)** = Pantones **CMYK-procesreference** af spotfarven — allerede en reference, ikke sandheden. Hænges på C-farven via nummeret.
 - **SMU-viden = matches** oven på referencen (folie/print/RAL/…), med status.
-- **Verifikation** er en menneskelig Signmeup-handling — sættes aldrig automatisk. Det verificerede produktionsmatch er Signmeups sandhed.
+- **Verifikation** er en menneskelig Signmeup-handling. **Siden TR-126 (14. dec. 2026) er der intet forslagstrin:** når en redaktør+ opretter et farvematch eller en printopskrift i Color, *er* oprettelsen verifikationen (status `verificeret`, metode "Oprettet i SMU Color", `verified_by` = den, der oprettede). Kun en ren `bruger` opretter fortsat forslag. Det verificerede produktionsmatch er Signmeups sandhed.
 
 ## Datamodel (se `supabase/migrations/`)
 - `farve_reference_colors` — **anker = Solid Coated (C), 2.390 spotfarver** med målt Lab; CP-CMYK (Color Bridge, 2.359 joinede) hængt på som `cmyk_*` + `cp_name` + `cp_hex`. Read-only for brugere.
@@ -27,7 +27,7 @@ Afvigelser fra standarden er dokumenteret nederst.
 - `farve_verification_history` — append-only historik.
 - `farve_import_issues` — tvetydige legacy-rækker til manuel gennemgang.
 - **Referencelag (V1.4):** `farve_reference_biblioteker` (pantone · ral_classic) + `farve_reference_farver` (generisk referencefarve). Pantone = autoritativ backing via `pantone_color_id` → `farve_reference_colors` (materialiseres **lazy** via RPC `farve_reference_farve_for_pantone`); RAL Classic = 217 farver med inline kode/navn/hex (vejledende). `farve_noder.type` = `reference | source | lokal` (`reference_farve_id` for både Pantone og RAL). Reference-tabeller har kun `select`-RLS; skrivning via seed/RPC.
-- **Fjern farvematch (v1.5.4, TR-125):** `farve_relationer` soft-slettes (`slettet = true`) — kun fra `forslag`/`under_test`, aldrig verificerede eller afviste (DB-vagt `farve_relation_slet_vagt`). `farve_relation_log` logger `slettet`/`gendannet` automatisk. Gendannelse har ingen UI.
+- **Fjern farvematch (v1.5.4, TR-125; udvidet v1.5.5, TR-126):** `farve_relationer` soft-slettes (`slettet = true`) — alt undtagen afviste (DB-vagt `farve_relation_slet_vagt`); verificerede kun af redaktør+. `farve_relation_log` logger `slettet`/`gendannet` automatisk. Gendannelse har ingen UI.
 
 ## Data-arkitektur
 - Storage bag interface (`src/data/store.ts`) med to adaptere:

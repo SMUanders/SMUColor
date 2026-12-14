@@ -7,6 +7,7 @@ import type { FarveValg } from '../lib/types'
 import { FarveVaelger } from '../components/FarveVaelger'
 import { FarveValgtKort } from '../components/FarveValgtKort'
 import { farveHref } from '../lib/nav'
+import { gemTekster } from '../lib/status'
 import { SectionTitle } from '../components/common'
 
 export default function RelationNy() {
@@ -22,6 +23,7 @@ export default function RelationNy() {
   const [error, setError] = useState<string | null>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
 
+  const tekst = gemTekster(Boolean(user?.erRedaktoer), 'farvematch')
   const klar = useMemo(() => Boolean(a && b && !(a.kind === b.kind && a.refId === b.refId)), [a, b])
 
   async function gem() {
@@ -68,10 +70,10 @@ export default function RelationNy() {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <button className="smu-btn-primary" onClick={gem} disabled={!klar || saving} style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-          <Save size={16} /> {saving ? 'Gemmer…' : 'Gem som forslag'}
+          <Save size={16} /> {saving ? 'Gemmer…' : tekst.knap}
         </button>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 700, color: 'var(--color-text-muted)' }}>
-          <Check size={14} /> Gemmes som forslag — ikke verificeret
+          <Check size={14} /> {tekst.note}
         </span>
       </div>
     </div>
